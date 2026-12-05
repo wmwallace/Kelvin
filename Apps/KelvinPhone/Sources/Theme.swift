@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The darkroom, the same one the Mac app is built in (`KelvinApp/ContentView.swift`, `Theme`).
+/// The darkroom, the same one the Mac app is built in (`KelvinApp/Theme.swift`).
 ///
 /// Copied rather than shared for now because the Mac's lives inside its executable target; the
 /// two move into one shared UI package when the Mac app's model is split out of `ContentView`
