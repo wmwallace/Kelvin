@@ -80,8 +80,9 @@ public enum FocusMeasure {
     /// it on everywhere at once — every path that generates candidates measures through
     /// `engineReading(for:)`, so the canvas, the export and the harness cannot disagree about
     /// whether a frame was damped. In `RecipeEngine.tuningSignature`, so a sweep cannot be served
-    /// the other arm's cached recipes. `kelvin-perceive bench-load` already times `read` on the
-    /// proxy, which is where the pricing comes from.
+    /// the other arm's cached recipes. `kelvin-perceive bench-load` already timed `read` on the
+    /// proxy, which is where the pricing comes from. (That tool was retired in D35 and lives in git
+    /// history before that commit.)
     public static var engineDampingEnabled: Bool {
         let raw = ProcessInfo.processInfo.environment["KELVIN_CLARITY_FOCUS"]?
             .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

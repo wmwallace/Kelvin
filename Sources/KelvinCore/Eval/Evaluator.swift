@@ -80,7 +80,7 @@ public enum Evaluator {
             // The engine — the thing under test — is scored only when the entry carries a
             // hand-labelled perception JSON, so it sees exactly what it will see in production:
             // judgments plus a histogram. A manifest may reference labels that haven't been
-            // generated yet (e.g. a degradation corpus written before `kelvin-perceive label`
+            // generated yet (e.g. a degradation corpus written before `kelvin-cli vision-label`
             // runs), so a missing file skips the engine rather than failing the whole eval.
             var defaultStyle: String?
             var curatedStyles: [String]?

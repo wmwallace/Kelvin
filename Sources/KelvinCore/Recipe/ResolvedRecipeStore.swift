@@ -12,7 +12,8 @@ import os
 ///
 /// **What it saves.** `adaptedRecipe` is the export path's photo → recipe step, and on a cache hit
 /// the whole of it is skipped, decode included: the caller decodes separately for the render. On
-/// real 60 MP ARWs (`kelvin-perceive bench-export`, 6 frames) that is proxy 1.15s + statistics
+/// real 60 MP ARWs (`kelvin-perceive bench-export`, 6 frames — the tool was retired in D35 and
+/// lives in git history before that commit) that is proxy 1.15s + statistics
 /// 0.01s + proxy masks 0.21s + engine 0.00s + curate 0.50s = **1.87s of a 20.03s frame**, and
 /// `curate` is the expensive half because resolving a style means rendering and scoring the WHOLE
 /// candidate set, not just the one asked for (`CandidateCurator.resolve` — a style is dropped by the

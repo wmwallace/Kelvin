@@ -12,26 +12,27 @@ DerivedData/
 xcuserdata/
 .swiftpm/xcode/
 # Package.resolved is deliberately NOT ignored. The convention is that libraries float and
-# applications pin, and this repo ships an application: `swift-transformers` and
-# `swift-huggingface` are declared `from:`, and Package.swift records that their versions were
-# chosen to satisfy a macro's expanded API surface. Without the lockfile a fresh clone can resolve
-# a newer minor release and fail to build for reasons a contributor cannot be expected to diagnose,
-# and CI has nothing stable to key its dependency cache on.
+# applications pin, and this repo ships an application. The lockfile records the exact Sparkle
+# revision the release process was exercised against, and it is what CI keys its dependency
+# cache on.
 
 # Build artifacts
 build/
 *.o
 *.dylib
 
-# Models & corpora — large binaries, never committed
-# (recipe sidecars are small and MAY be committed; model checkpoints and RAW corpora are not)
+# Corpora — large binaries, never committed
+# (recipe sidecars are small and MAY be committed; RAW corpora are not)
+/corpus/
+
+# Leftovers of the retired model (D27, D35). Nothing in the repository reads or writes weights
+# any more, but a checkout that predates D35 may still hold 1.6 GB of them in Vendor/PerceptionModel
+# or a models/ folder, and these patterns are the only thing keeping `git add -A` from committing
+# them. They guard old working copies; they do not describe anything the build produces.
 *.gguf
 *.mlx
 *.safetensors
-/corpus/
 /models/
-# Weights staged for bundling by scripts/stage-model.sh. 1.6 GB belongs in the release bundle,
-# assembled at package time — not in the history of every clone.
 /Vendor/
 
 # Editor cruft

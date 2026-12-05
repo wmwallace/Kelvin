@@ -24,8 +24,9 @@ let package = Package(
             name: "KelvinCLI",
             dependencies: ["KelvinCore"]
         ),
-        // The SwiftUI app lives in Integrations/KelvinPerceptionMLX so it can depend on the
-        // real VLM backend. The root package stays MLX-free (core + CLI + tests only).
+        // The SwiftUI app lives in Integrations/KelvinPerceptionMLX (the name is historical: it
+        // held the MLX model provider until D35). The root package stays free of UI and of
+        // external dependencies (core + CLI + tests only).
         .testTarget(
             name: "KelvinCoreTests",
             dependencies: ["KelvinCore"]

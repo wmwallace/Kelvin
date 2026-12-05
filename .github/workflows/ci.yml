@@ -1,11 +1,12 @@
 # Continuous integration.
 #
 # The split below is not arbitrary — it mirrors the package split the project already made for a
-# different reason, and gets CI value out of it for free. The root package is deliberately MLX-free
-# (see Integrations/KelvinPerceptionMLX/Package.swift): its renderer and eval harness are headless,
-# have no fixture files, make no network calls, and fall back to software rendering when no GPU is
-# present. That makes them a fast, hermetic, always-required check. The app package pulls MLX, needs
-# macOS 14, and compiles Metal kernels, so it is minutes rather than seconds.
+# different reason, and gets CI value out of it for free. The root package deliberately has no
+# external dependencies and no UI (see Integrations/KelvinPerceptionMLX/Package.swift): its renderer
+# and eval harness are headless, have no fixture files, make no network calls, and fall back to
+# software rendering when no GPU is present. That makes them a fast, hermetic, always-required
+# check. The app package is SwiftUI plus Sparkle and needs macOS 14. It no longer builds a model:
+# the MLX provider was deleted in D35, and with it the Metal toolchain step this file used to carry.
 #
 # Only first-party actions (actions/checkout, actions/cache) are used, pinned to a major version.
 # Third-party actions run arbitrary code with access to the workflow token, and a build system is a
@@ -56,6 +57,8 @@ jobs:
         run: make test
 
   app:
+    # The name is historical and is NOT to be tidied: branch protection requires checks by name, so
+    # renaming this job silently un-requires it. No MLX is built here since D35.
     name: App + perception (MLX)
     runs-on: macos-15
     timeout-minutes: 45
@@ -81,18 +84,13 @@ jobs:
       - name: Cache SwiftPM dependencies
         uses: actions/cache@v4
         with:
-          # MLX is a large dependency graph with Metal kernels to compile. Keyed on the lockfile,
-          # which is committed for this package precisely so that this key means something.
+          # Keyed on the lockfile, which is committed for this package precisely so that this key
+          # means something.
           path: |
             ~/Library/Caches/org.swift.swiftpm
             Integrations/KelvinPerceptionMLX/.build
           key: spm-${{ runner.os }}-${{ hashFiles('Integrations/KelvinPerceptionMLX/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
-
-      - name: Metal toolchain
-        # Best-effort: a no-op when the image already has it. Never fails the job on its own —
-        # if it is genuinely missing, the build step below will say so far more clearly.
-        run: xcodebuild -downloadComponent MetalToolchain || true
 
       - name: Build
         working-directory: Integrations/KelvinPerceptionMLX
@@ -101,8 +99,7 @@ jobs:
       - name: Test
         working-directory: Integrations/KelvinPerceptionMLX
         # The app tests are headless: AppState's rules (strip filtering, grouping, mask
-        # defaults, zoom) need no window. They do NOT load the perception model — nothing in CI
-        # should download 1.6 GB of weights, and nothing here does.
+        # defaults, zoom) need no window. There is no model to load and nothing to download.
         run: swift test
 
       # A test process that dies on a signal leaves no backtrace in the log — only "unexpected signal

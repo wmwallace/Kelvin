@@ -12,7 +12,7 @@ BUILD_PATH ?= $(TMPDIR)kelvin-build
 SWIFT := swift
 SWIFTFLAGS := --scratch-path "$(BUILD_PATH)"
 
-.PHONY: build test ratchet release clean bin eval render app open stage-model app-staged delta trace sparkle-guard ui-test ui-test-build
+.PHONY: build test ratchet release clean bin eval render app open delta trace sparkle-guard ui-test ui-test-build
 
 build:
 	$(SWIFT) build $(SWIFTFLAGS)
@@ -50,8 +50,7 @@ sparkle-guard:
 	@scripts/sparkle-guard.sh
 
 # Launch the editor from the build. Fastest path for development — no bundle assembly.
-# `scripts/package-app.sh` produces a working double-clickable Kelvin.app as well; the launch
-# failure that used to make bundles unusable was MLX not finding default.metallib and is fixed.
+# `scripts/package-app.sh` produces a working double-clickable Kelvin.app as well.
 app: sparkle-guard
 	cd Integrations/KelvinPerceptionMLX && $(SWIFT) run kelvin-app
 
@@ -70,24 +69,13 @@ trace: sparkle-guard
 	  KELVIN_DEMO_IMAGE="$(PHOTO)" KELVIN_TRACE_HITCHES=1 \
 	  KELVIN_STRESS_DRAG=$(STEPS) KELVIN_STRESS_EXIT=1 $(SWIFT) run kelvin-app
 
-# Stage the perception weights for bundling into the app (see D-model-4). Refuses to stage weights
-# whose licence file is not present, because bundling them is redistribution.
-stage-model:
-	scripts/stage-model.sh
-
 # The Sparkle delta patch from a previously shipped release to the app now in dist/. Without one,
-# every update re-downloads the bundled weights; see docs/RELEASING.md.
+# every update re-downloads the whole app; see docs/RELEASING.md.
 #   make delta OLD=~/Downloads/Kelvin-0.1.0.dmg
 NEW ?= dist/Kelvin.app
 delta:
 	@test -n "$(OLD)" || { echo "usage: make delta OLD=<previous .dmg or .app> [NEW=$(NEW)]"; exit 2; }
 	scripts/make-delta.sh "$(OLD)" "$(NEW)"
-
-# Run against the staged weights instead of the Hugging Face cache — the same path a shipped bundle
-# takes, so "does it load from disk" is testable before there is a bundle.
-app-staged: stage-model sparkle-guard
-	cd Integrations/KelvinPerceptionMLX && \
-	  KELVIN_MODEL_PATH="$(PWD)/Vendor/PerceptionModel" $(SWIFT) run kelvin-app
 
 # The Mac app's UI tests (Apps/KelvinMacUITests): package a dev Kelvin.app, generate the test project,
 # run. ⚠️ They drive the real mouse and keyboard — start them when nobody is at the Mac.

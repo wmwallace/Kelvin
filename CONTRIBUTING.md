@@ -5,19 +5,11 @@ patch accepted is to know what those opinions are before you write it.
 
 ## Before you build: the gotchas that will cost you an hour
 
-**You need the Metal toolchain, and Xcode does not install it by default.** Xcode 16 split the Metal
-compiler into a separate component. Without it, the perception package fails to build with an error
-that looks like a broken toolchain rather than a missing download:
-
-```sh
-xcodebuild -downloadComponent MetalToolchain     # ~840 MB, once
-```
-
-**The app downloads no model.** Since 0.9 (D27) scenes are read by Apple's Vision framework and the
-on-device Foundation Model, both part of macOS. The MLX model survives only as a research instrument,
-`kelvin-perceive`, which fetches ~1.6 GB of weights from Hugging Face into `~/.cache/huggingface` the
-first time it runs — the app never links it, and `scripts/package-app.sh` refuses a bundle that
-contains weights.
+**Nothing downloads a model, and nothing builds one.** Since 0.9 (D27) scenes are read by Apple's
+Vision framework and the on-device Foundation Model, both part of macOS. The MLX model that used to
+do it, and the `kelvin-perceive` tool that kept it around for research, were deleted in D35 — so
+there is no Metal toolchain to install and no weights to fetch, and `scripts/package-app.sh` still
+refuses a bundle that contains weights.
 
 **Requirements:** macOS 14+, Xcode 16.3+ (Swift 6.1 for the app package; the core package needs
 only Swift 6.0).
@@ -44,31 +36,21 @@ The repository is two packages, deliberately:
 
 | | What | Cost |
 |---|---|---|
-| Root package | `KelvinCore` + `kelvin-cli` — the renderer, recipe engine, eval harness. **No MLX, no UI.** | seconds |
-| `Integrations/KelvinPerceptionMLX` | The SwiftUI app, plus `kelvin-perceive` (the retired MLX model, kept for research) | minutes |
+| Root package | `KelvinCore` + `kelvin-cli` — the renderer, recipe engine, eval harness. **No dependencies, no UI.** | seconds |
+| `Integrations/KelvinPerceptionMLX` | The SwiftUI app and its tests. The directory name is historical (D35): no MLX lives there. | a minute or two |
 
 ```sh
-make build && make test      # the core package: 564 tests, ~35s
+make build && make test      # the core package: 790 tests, ~45s
 make app                     # launch the editor
 make open PHOTO=~/path/to/photo.ARW    # launch it on one frame
 
-cd Integrations/KelvinPerceptionMLX && swift build && swift test    # the app package: 221 tests
+cd Integrations/KelvinPerceptionMLX && swift build && swift test    # the app package: 325 tests
 ```
 
 `make` builds into `$TMPDIR` rather than `.build`. That is not a preference — this repository may sit
 on a file-provider-backed directory (iCloud), such volumes stamp `com.apple.FinderInfo` onto build
 products, and `codesign` then refuses to sign the `.xctest` bundle, which breaks `swift test`. Pass
 `make BUILD_PATH=/somewhere test` if you want it elsewhere.
-
-To run `kelvin-perceive` against a local copy of the weights instead of the Hugging Face cache:
-
-```sh
-make stage-model     # copies the weights + their licence into Vendor/PerceptionModel
-KELVIN_MODEL_PATH="$PWD/Vendor/PerceptionModel" swift run --package-path Integrations/KelvinPerceptionMLX kelvin-perceive …
-```
-
-`stage-model` will refuse if the weights have no `LICENSE` beside them. That is deliberate: copying
-weights around is redistribution, and Apache-2.0 requires the licence to travel with them.
 
 ## The five rules a patch has to respect
 
@@ -121,8 +103,8 @@ PPR10K; both are non-commercial-research only, and that restriction extends to d
 - One concern per PR. A rename plus a bug fix plus a refactor is three reviews wearing one hat.
 - Tests for behaviour a photographer would notice being broken. That is the bar the existing suite
   is written to, and the test names read as sentences describing the rule.
-- `make test` green before you open it. CI runs the core suite on every PR; the MLX job is
-  informational for now.
+- `make test` green before you open it. CI runs the core suite and the app package's build and
+  tests on every PR. (The app job is still named "App + perception (MLX)"; it builds no MLX.)
 - Say what you measured. This codebase argues with numbers — "18 ms per dab at 1200 stamps" beats
   "felt slow" every time, and it is how the existing comments justify themselves.
 - Comments explain **why**, not what. Look at any file for the house style; it is unusual and it is

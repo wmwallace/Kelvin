@@ -13,7 +13,8 @@ import KelvinCore
 /// kept in `PerceptionStore` for good — so each photograph pays it once, ever, and usually before
 /// anyone is waiting.
 ///
-/// It stands where `MLXPerceptionProvider` stood and answers the same questions the rest of the app
+/// It stands where the retired model's provider stood (`MLXPerceptionProvider`, deleted in D35 and
+/// kept in git history) and answers the same questions the rest of the app
 /// asks of it — what it is called for the cache key, whether it is working right now for the quit
 /// path — so the switch touched one declaration rather than every call site. There is nothing to
 /// preload: Vision's models ship with the OS and a read takes a tenth of a second, which is why the

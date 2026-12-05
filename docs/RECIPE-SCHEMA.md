@@ -14,7 +14,8 @@ There are two documents, and the split between them is the whole architecture.
 
 ## Stage 1 — Perception (the model writes this)
 
-The VLM emits **only** this. Categorical judgments, no numbers, no adjustments.
+The scene reader — Apple's Vision framework since D27, a small VLM before it — emits **only**
+this. Categorical judgments, no numbers, no adjustments.
 
 ```json
 {

@@ -3,8 +3,9 @@ import CoreImage
 
 /// The perception layer's backend boundary (ARCHITECTURE.md: "Perception/ proxy → perception
 /// JSON. Swappable model backend"). Everything downstream — the engine, candidate generation,
-/// the eval harness — depends only on this protocol, never on a specific model. The real VLM
-/// backend (MLX + a small Qwen VLM) is one conformance; a stub is another; a file loader is another.
+/// the eval harness — depends only on this protocol, never on a specific model. Apple's Vision
+/// framework (`VisionPerceptionProvider`, D27) is one conformance; a stub is another; a file loader
+/// is another. The MLX-backed VLM this seam was first cut for was a fourth, until D35 deleted it.
 ///
 /// Keeping this seam model-free is what lets build-order step 3 (the engine) be finished and
 /// tested before step 4 (the model) is wired at all.

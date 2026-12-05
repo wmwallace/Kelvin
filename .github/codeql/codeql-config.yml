@@ -4,11 +4,12 @@
 #
 # `Integrations/KelvinPerceptionMLX/.build/` is gitignored and untracked, but it is on disk by the
 # time CodeQL runs, because resolving the package graph is what puts it there. Everything under
-# `checkouts/` is someone else's source. swift-huggingface in particular arrives transitively via
-# MLX and Kelvin never calls it — the perception model is bundled and a release downloads nothing —
-# yet its Hub cache builds local paths out of server-supplied repo IDs and filenames, which is a
-# real path-traversal shape and produced eleven high-severity alerts against code this project does
-# not ship a call site for. That noise is the entire reason this file exists.
+# `checkouts/` is someone else's source. While the package depended on MLX (until D35),
+# swift-huggingface arrived transitively and Kelvin never called it, yet its Hub cache builds local
+# paths out of server-supplied repo IDs and filenames, which is a real path-traversal shape and
+# produced eleven high-severity alerts against code this project did not ship a call site for. That
+# noise is the reason this file was written. Since D35 the only external dependency is Sparkle, and
+# the file stays for the same reason on a smaller graph: a dependency's source is not ours to triage.
 #
 # MEASURED, NOT SUSPECTED: `paths-ignore` does nothing for the swift job. GitHub documents it as
 # applying to interpreted languages and to compiled languages analysed *without* building; Swift is
@@ -30,9 +31,9 @@
 # cache step in codeql.yml is written to avoid. A noisy scanner is visibly noisy; a scanner that is
 # quietly off is not. Dismissing a few alerts a year is the cheaper of the two.
 #
-# Worth remembering before deciding this scanning is pure waste: the Hub client is unreachable
-# because the model is bundled. If Kelvin ever stops bundling weights and calls a download API, that
-# path-traversal shape becomes live first-party-adjacent code, already under watch.
+# Worth remembering if a model is ever added back: no model ships and nothing is downloaded (D27),
+# and the Hugging Face client left the dependency graph with MLX (D35). A dependency that fetches
+# files by server-supplied name brings that path-traversal shape back with it.
 
 name: "Kelvin CodeQL"
 

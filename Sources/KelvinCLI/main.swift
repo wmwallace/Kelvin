@@ -490,8 +490,9 @@ case "corpus-init":
 
 case "vision-label":
     // The model-free read (VisionPerceptionProvider): the same output shape `kelvin-perceive label`
-    // writes, so a corpus can be scored under either by pointing its manifest at a different
-    // perception folder. The model sees a 768 px proxy, so this does too.
+    // wrote, so a corpus can be scored under either by pointing its manifest at a different
+    // perception folder. The model saw a 768 px proxy, so this does too. (`kelvin-perceive` was
+    // retired in D35; it lives in git history before that commit.)
     let rest = Array(arguments.dropFirst())
     guard let inDir = value(for: "--in-dir", in: rest) else { fail("vision-label requires --in-dir") }
     guard let outDir = value(for: "--out-dir", in: rest) else { fail("vision-label requires --out-dir") }
@@ -565,7 +566,7 @@ case "corpus-degrade":
         let photoCount = Set(manifest.entries.map { $0.id.components(separatedBy: "__").first ?? $0.id }).count
         print("Built degradation corpus: \(photoCount) photo(s) × \(arms.count) "
             + "degradations = \(manifest.entries.count) entries in \(outDir)")
-        print("Next: kelvin-perceive label --in-dir \(outDir)/source --out-dir \(outDir)/perception")
+        print("Next: \(tool) vision-label --in-dir \(outDir)/source --out-dir \(outDir)/perception")
         print("Then: \(tool) eval --corpus \(outDir)")
     } catch {
         fail("\(error)")
@@ -606,7 +607,7 @@ case "corpus-pairs":
         }
         print("Built paired corpus: \(manifest.entries.count) entries "
             + "(\(skipped) skipped) in \(outDir)")
-        print("Next: cd Integrations/KelvinPerceptionMLX && swift run kelvin-perceive label "
+        print("Next: \(tool) vision-label "
             + "--in-dir \(outDir)/source --out-dir \(outDir)/perception")
         print("Then: \(tool) eval --corpus \(outDir)")
         print("⚠️  Read it ALONGSIDE the degradation corpus, never instead of it: this one "

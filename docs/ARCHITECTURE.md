@@ -17,7 +17,7 @@
          │
          ▼
   ┌─────────────┐
-  │ Perception  │  small VLM → perception JSON
+  │ Perception  │  Apple Vision → perception JSON (D27)
   │             │  categorical judgments only, no numbers
   └──────┬──────┘
          │
@@ -79,8 +79,8 @@ Sources/KelvinCore/
   Decode/         file → linear buffer, EXIF. Knows nothing about recipes.
   Recipe/         the schema, serialization, validation, ranges.
   Render/         buffer + recipe → buffer. Pure. No I/O, no UI, no model.
-  Perception/     proxy → perception JSON. Swappable model backend (protocol here,
-                  MLX implementation in Integrations/).
+  Perception/     proxy → perception JSON. Swappable backend behind a protocol; the one
+                  that ships is VisionPerceptionProvider, here (D27).
   Engine/         perception + stats → [Recipe]. Pure. Deterministic. No I/O.
   Eval/           the harness: corpus, metrics, baselines, degradation builder.
   Preference/     pick logging. A log with no reader; the learner is deleted (D18).
@@ -90,10 +90,11 @@ Sources/KelvinCore/
 Sources/KelvinCLI/
   kelvin-cli      headless entry point: render, engine, eval, corpus tools.
 Integrations/KelvinPerceptionMLX/
-  KelvinPerceptionMLX   the MLX-backed perception provider.
   KelvinApp             SwiftUI. Depends on everything. Nothing depends on it.
-  kelvin-perceive       headless perception over one image.
 ```
+
+The directory name is historical. It held the MLX model provider and its `kelvin-perceive` tool
+until D35 deleted them; it now holds the Mac app and nothing else.
 
 Edits persist as JSON in Kelvin's Application Support folder, keyed to the photograph —
 never as files written next to anyone's originals.
@@ -143,8 +144,8 @@ Two rules, both learned the hard way (D21, D23), both enforced:
   body evaluations per run — compare it with the step count.
 
 Quit follows from the first rule: `applicationShouldTerminate` cancels everything, waits at most two
-seconds for a generation or a render to let go, and leaves through `_exit` if anything is still inside
-MLX or Metal — `exit()` under a live generation thread crashed, every time.
+seconds for a read or a render to let go, and leaves through `_exit` if anything is still inside
+Metal — `exit()` under a live MLX generation thread crashed, every time, while the app linked MLX.
 
 ## What is deliberately not here
 

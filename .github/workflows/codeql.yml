@@ -99,11 +99,6 @@ jobs:
           key: codeql-spm-${{ runner.os }}-${{ hashFiles('Integrations/KelvinPerceptionMLX/Package.resolved') }}
           restore-keys: codeql-spm-${{ runner.os }}-
 
-      - name: Metal toolchain
-        # Best-effort, same as ci.yml: a no-op when the runner image already has it, and never the
-        # thing that fails the job. If it is genuinely missing, the build step says so more clearly.
-        run: xcodebuild -downloadComponent MetalToolchain || true
-
       - name: Initialise CodeQL
         uses: github/codeql-action/init@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4.37.3
         with:
@@ -114,7 +109,9 @@ jobs:
       # Both packages are built, because both are first-party and roughly two thirds / one third of
       # the Swift in this repo. Analysing only the hermetic root package would be simpler and would
       # make the dependency noise impossible by construction, but it would also stop scanning the
-      # app and perception layer, which is where the file handling and export paths live.
+      # app, which is where the file handling and export paths live. (The step below is still
+      # called "app and perception"; the perception it once built, the MLX provider, went in D35,
+      # and the scene reader the app uses now is KelvinCore's, built by the step above.)
       - name: Build — core
         # `make build` scratch-paths into $TMPDIR (see the Makefile's note about file-provider
         # volumes and codesign). Convenient side effect: the root package has no external

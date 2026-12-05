@@ -78,7 +78,7 @@ a colour cast, flatness — as the sources, keeping the original as the truth:
 
 ```
 kelvin-cli corpus-degrade --in-dir ~/Pictures/keepers --out-dir ./corpus --long-edge 1600
-kelvin-perceive label --in-dir ./corpus/source --out-dir ./corpus/perception
+kelvin-cli vision-label --in-dir ./corpus/source --out-dir ./corpus/perception
 kelvin-cli eval --corpus ./corpus
 ```
 
@@ -110,7 +110,7 @@ is the one that should not ship.
 
 ```
 kelvin-cli corpus-pairs --root ~/Pictures/Shoots --out-dir ./corpus-pairs --long-edge 1600
-kelvin-perceive label --in-dir ./corpus-pairs/source --out-dir ./corpus-pairs/perception
+kelvin-cli vision-label --in-dir ./corpus-pairs/source --out-dir ./corpus-pairs/perception
 kelvin-cli eval --corpus ./corpus-pairs
 ```
 
@@ -955,6 +955,10 @@ Two lessons, both cheap to forget:
   again. Different resampling, same cache key. The harness and the app can be reading different
   images of the same file, and whichever runs first wins.
 
+(Both lessons were learned on the retired model. `MLXPerceptionProvider` and `kelvin-perceive` were
+deleted in D35 and live in git history before that commit; the second lesson outlives them, because
+it is about two callers downsampling differently, not about which reader they call.)
+
 ## The opener is a constant
 
 `CandidateCurator.select` iterates in engine order; `natural` is index 0 of `CandidateStyle.all`
@@ -1057,7 +1061,7 @@ Every report compares against these. If the engine cannot beat them, it is not r
    whose photos come out worse than their camera's own JPEG will uninstall immediately.
 2. **Neutral recipe** — proves the pipeline is not making things worse.
 3. **Naive auto** — histogram stretch plus grey-world white balance. The dumb baseline.
-   If the VLM path cannot beat this, the entire architectural premise is wrong.
+   If the perception→engine path cannot beat this, the entire architectural premise is wrong.
 
 Baseline 3 is the honest test of whether this project has a reason to exist. Run it early
 and take the answer seriously.

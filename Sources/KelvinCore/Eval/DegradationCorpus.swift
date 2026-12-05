@@ -82,7 +82,7 @@ public enum DegradationCorpus {
     }
 
     /// Directory of perception labels the manifest points at (created later by
-    /// `kelvin-perceive label`). Pre-filling the path lets the eval score the engine as soon as
+    /// `kelvin-cli vision-label`). Pre-filling the path lets the eval score the engine as soon as
     /// labels exist, and skip it (scoring only baselines) until then.
     public static let perceptionDirName = "perception"
 

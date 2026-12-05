@@ -1857,3 +1857,72 @@ three times, surf, sand, a lawn, a bird on a field); the judgment removes 7 of t
 skies `SkyMask` found it loses **none**. End to end through `candidates`: `IMG_1746` and `_DSC3295` carry a
 sky mask on 8 of 8 looks with the Vision read, 0 of 8 with the enriched one. The two false skies it keeps
 are frames where the model also saw sky at the edge — the ambiguous cases in D33's list.
+
+---
+
+## D35 — The MLX provider and `kelvin-perceive` are deleted · **Decided 4 December 2026** (decision delegated by the owner)
+
+D27 took the model out of the shipping path and kept it as "a research instrument the corpus can
+still be labelled with". Ten weeks on, that is the only thing it was: nothing shipped reached it,
+and everyone who built the repository paid for it anyway.
+
+**What goes.** `Sources/KelvinPerceptionMLX` (`MLXPerceptionProvider`), `Sources/kelvin-perceive`,
+their two products and two targets, the mlx-swift-lm, swift-transformers and swift-huggingface
+dependencies, `PerceptionModelSelectionTests` (seven tests of which model id the deleted provider
+would load), `scripts/stage-model.sh`, and the `stage-model` and `app-staged` Makefile targets. The
+"Metal toolchain" steps leave `ci.yml` and `codeql.yml`. `Package.resolved` drops from seventeen
+pins to one: Sparkle, at the same 2.8.1 revision.
+
+**Why.**
+
+- **Nothing shipped reaches it.** `KelvinApp` has depended on KelvinCore and Sparkle alone since
+  D27, and no file under `Sources/KelvinApp` imports MLX. The provider's only callers were
+  `kelvin-perceive` and a test suite that pinned its default model id.
+- **Every build compiled it regardless.** `swift build` and `swift test` in the app package build
+  every target, so each contributor build and each CI run resolved and compiled sixteen packages
+  and needed the Metal toolchain — an 840 MB download CONTRIBUTING.md had to warn about in its
+  first paragraph — for code the app never calls. CodeQL extracted the same sixteen under tracing,
+  and the Hugging Face client among them is where eleven of its first twelve alerts came from.
+- **`app-staged` tested nothing.** It set `KELVIN_MODEL_PATH` and ran `kelvin-app`, and the app has
+  not read that variable since D27. It launched the ordinary app after staging 1.6 GB for it.
+- **The documentation had forked.** EVALUATION.md and two `kelvin-cli` hints still told the reader
+  to label a corpus with `kelvin-perceive label`, which produces the retired model's read rather
+  than the one the app ships. The instruction is now `kelvin-cli vision-label`, the read D27 was
+  measured with and the one a user gets.
+
+**What is lost.** Re-running D27's model-against-Vision comparison, or any of the `kelvin-perceive`
+benches (`bench-export`, `bench-load`, `compare-measure-edge`), now means checking out the commit
+before this one, **`e7670dd`**, where the tool builds as it always did. Source comments and earlier
+entries in this file that cite those commands as how a number was produced are left as written: they
+record what was run, and rewriting them would make the measurements look reproducible from a tree
+that can no longer reproduce them. The comments this change could reach carry a note saying where
+the tool went; two it left alone, in `PerceptionStore.swift` and `ContentView.swift`, do not.
+
+**What is deliberately kept, and why.**
+
+- **`PerceptionPrompt`.** No model is handed it any more, but `PerceptionStore.promptSignature`
+  hashes it into the key of every stored scene read. Deleting or editing it changes that key and
+  re-reads every user's library for nothing.
+- **`PerceptionParser`.** Said plainly: the deleted provider was its only caller, so it now has
+  tests (`PerceptionSeamTests`) and no production call site. It stays because it is sixty-eight
+  lines of dependency-free KelvinCore that compile in no time, and it is the half of the seam any
+  future text-emitting reader would need on day one. Deleting it is a smaller, separate decision,
+  and this one is about what the build pays for.
+- **`PreferenceStore`.** Unrelated to the model: it is D18's pick log, kept there as a log with no
+  reader, and this decision does not reopen that one.
+- **The `PerceptionModel` guard in `scripts/package-app.sh`.** It refuses a bundle that contains
+  weights. With the provider gone it should be unreachable, and an unreachable guard on a release
+  script costs one `[ -d ]`; a 1.6 GB directory that reappears in a notarised build costs a release.
+- **The directory name `Integrations/KelvinPerceptionMLX`, and the SwiftPM package name.** Both are
+  now simply wrong, and are documented as historical where a reader meets them. Renaming touches
+  about twenty functional path references (the Makefile, six scripts, both workflows, the CodeQL
+  config, the pull-request template) and would collide with the open iPad pull request. A wrong
+  name is a cosmetic cost; that rename is not a cosmetic change.
+- **The job name `App + perception (MLX)` in `ci.yml`.** Branch protection requires checks by name,
+  so renaming the job would silently un-require it. A comment beside it says so.
+- **The weight patterns in `.gitignore`.** A checkout from before this decision can still hold
+  `Vendor/PerceptionModel`, and those patterns are what stops `git add -A` committing it.
+
+**What would reopen it.** The same thing D27 names: a perception field the engine starts to read
+that detectors cannot answer, measured on both corpora. That would be a new provider behind the
+`PerceptionProvider` seam, which is untouched, and it would not need this one back.

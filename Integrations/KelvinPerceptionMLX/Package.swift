@@ -1,74 +1,46 @@
 // swift-tools-version:6.1
 import PackageDescription
 
-// KelvinPerceptionMLX — the real VLM backend for the perception layer, kept in a SEPARATE
-// nested package on purpose.
+// The Mac app. This package holds `KelvinApp` (the SwiftUI editor, product `kelvin-app`) and its
+// tests, and nothing else.
 //
-// MLX pulls a large dependency graph and compiles Metal kernels, and it requires macOS 14.
-// The root Kelvin package must stay MLX-free: its eval harness and renderer are headless,
-// fast, and independently testable (ARCHITECTURE.md), and they must not inherit a heavier OS
-// floor or a multi-minute build for a feature not every build needs. This package depends on
-// the root by path and conforms to KelvinCore's `PerceptionProvider` seam, so it drops in
-// without the core ever knowing MLX exists.
+// The directory and package name are historical. Until D27 this package also held the MLX
+// vision-language-model provider, which is why it was split from the root in the first place: MLX
+// pulled a large dependency graph and compiled Metal kernels, and the root package's renderer and
+// eval harness had to stay headless and fast. The app has read scenes with Apple's Vision framework
+// since D27, and D35 deleted the MLX provider and `kelvin-perceive` outright. The name stays
+// because a couple of dozen scripts, workflows and docs reach this directory by path.
+//
+// The split itself still earns its place: the root package has no external dependencies and no
+// UI; this one carries SwiftUI and Sparkle.
 //
 // Build it explicitly:  cd Integrations/KelvinPerceptionMLX && swift build
 let package = Package(
     name: "KelvinPerceptionMLX",
     platforms: [
-        .macOS(.v14),  // required by mlx-swift-lm
-        .iOS(.v17)     // mlx-swift-lm declares iOS 17; the engine and the model are shared with the iPhone app
+        .macOS(.v14),
+        .iOS(.v17)
     ],
     products: [
-        .library(name: "KelvinPerceptionMLX", targets: ["KelvinPerceptionMLX"]),
-        // A tiny driver that proves the on-device loop: perceive a photo → engine → render.
-        .executable(name: "kelvin-perceive", targets: ["kelvin-perceive"]),
-        // The SwiftUI app. It lives here (not the root package) so it can use the real VLM
-        // backend; the root package stays MLX-free.
+        // The SwiftUI app. It lives here (not the root package) so the root stays free of UI and
+        // of external dependencies.
         .executable(name: "kelvin-app", targets: ["KelvinApp"])
     ],
     dependencies: [
         .package(name: "Kelvin", path: "../.."),
-        .package(url: "https://github.com/ml-explore/mlx-swift-lm", exact: "3.31.4"),
-        // mlx-swift-lm's Hugging Face loader macros expand against these two packages but do
-        // not declare them — the consumer must supply them. swift-transformers vends the
-        // `Tokenizers` module; swift-huggingface vends the `HuggingFace` module (the old `Hub`
-        // module, renamed). Versions are chosen to satisfy the macro's API surface
-        // (HubClient, Repo.ID, AutoTokenizer.from(modelFolder:)).
-        .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.0"),
-        .package(url: "https://github.com/huggingface/swift-huggingface", from: "0.9.0"),
         // Auto-update for the released .app. MIT-licensed, GPL-compatible. The updater only
         // activates inside a bundle whose Info.plist carries SUFeedURL (see AppMain) — a
         // `swift run` dev build has no plist and therefore no update machinery at all.
-        // Pinned exact like mlx-swift-lm: applications pin, and the version in use is the one
-        // the release process has actually been exercised against. Bump deliberately.
+        // Pinned exact: applications pin, and the version in use is the one the release process
+        // has actually been exercised against. Bump deliberately.
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.8.1")
     ],
     targets: [
-        .target(
-            name: "KelvinPerceptionMLX",
-            dependencies: [
-                .product(name: "KelvinCore", package: "Kelvin"),
-                .product(name: "MLXVLM", package: "mlx-swift-lm"),
-                .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
-                .product(name: "MLXHuggingFace", package: "mlx-swift-lm"),
-                .product(name: "Tokenizers", package: "swift-transformers"),
-                .product(name: "HuggingFace", package: "swift-huggingface")
-            ]
-        ),
-        .executableTarget(
-            name: "kelvin-perceive",
-            dependencies: [
-                "KelvinPerceptionMLX",
-                .product(name: "KelvinCore", package: "Kelvin")
-            ]
-        ),
         .executableTarget(
             name: "KelvinApp",
             dependencies: [
-                // Not KelvinPerceptionMLX: the app reads scenes with Apple's Vision framework
-                // (D27), so it links no MLX, carries no weights and compiles no Metal kernels.
-                // The MLX provider stays in this package for `kelvin-perceive`, as a research
-                // instrument the corpus can still be labelled with.
+                // The app reads scenes with Apple's Vision framework (D27), which is part of
+                // macOS: no model is linked, no weights are carried.
                 .product(name: "KelvinCore", package: "Kelvin"),
                 .product(name: "Sparkle", package: "Sparkle")
             ]
@@ -88,7 +60,6 @@ let package = Package(
             name: "KelvinAppTests",
             dependencies: [
                 "KelvinApp",
-                "KelvinPerceptionMLX",
                 .product(name: "KelvinCore", package: "Kelvin")
             ],
             // The test bundle links KelvinApp, which links @rpath/Sparkle.framework — and the

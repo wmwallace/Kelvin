@@ -35,8 +35,9 @@ an ad-hoc build; it will run on your Mac and nowhere else.
 1. **Builds** into its own scratch directory, so packaging doesn't take the SwiftPM lock away from
    `swift run`.
 2. **Assembles the bundle.** Resource bundles go in `Contents/Resources`, not `Contents/MacOS` —
-   MLX looks for `default.metallib` inside each bundle's `resourceURL`, and getting this wrong
-   produces an app that launches fine and then dies on the first photo.
+   while the app linked MLX (until D27) it looked for `default.metallib` inside each bundle's
+   `resourceURL`, and getting this wrong produced an app that launched fine and then died on the
+   first photo. Nothing links MLX now; the habit is kept because it is where resources belong.
 3. **Ships no weights** (D27, from 0.9). Scenes are read by Apple's Vision framework; the script
    refuses a bundle that contains `PerceptionModel/`, which would mean the retired model path had
    been re-linked. (Until 0.8.2 this step bundled 1.6 GB of weights.)
@@ -245,8 +246,8 @@ a temporary keychain and run `security set-key-partition-list -S apple-tool:,app
 returns a JSON report naming the file and the reason.
 
 **`There is no Info.plist found at .../Sparkle.xcframework/Info.plist`.** Guarded now —
-`scripts/sparkle-guard.sh` runs before the packaging build and before `make app`, `make open`,
-`make trace` and `make app-staged`, repairs an empty artifact in place from any healthy copy on the
+`scripts/sparkle-guard.sh` runs before the packaging build and before `make app`, `make open`
+and `make trace`, repairs an empty artifact in place from any healthy copy on the
 machine, and keeps a backup outside every scratch directory so there is always one to restore from.
 It should not reach you again. If it does, the message below explains what it was.
 
