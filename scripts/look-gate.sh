@@ -19,6 +19,9 @@ CLI="$BUILD/release/kelvin-cli"
 NOW="$DIR/current.jsonl"
 rm -f "$NOW"
 "$CLI" look-audit --list "$LIST" --out "$NOW" | grep -E "^look-audit:|✗" || true
+# A gate that measured nothing has not passed. With every frame evicted from iCloud the audit wrote
+# an empty file, the comparison found nothing worse, and this printed PASS over zero photographs.
+[ -s "$NOW" ] || { echo "look-gate: no frame could be read (all evicted or missing?) — nothing was checked" >&2; exit 2; }
 if [ "${1:-}" = "--accept" ] || [ ! -f "$DIR/baseline.jsonl" ]; then
   cp "$NOW" "$DIR/baseline.jsonl"
   echo "look-gate: baseline recorded at $DIR/baseline.jsonl"
