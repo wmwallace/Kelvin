@@ -33,7 +33,7 @@ let package = Package(
         // `swift run` dev build has no plist and therefore no update machinery at all.
         // Pinned exact: applications pin, and the version in use is the one the release process
         // has actually been exercised against. Bump deliberately.
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.8.1")
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.2")
     ],
     targets: [
         .executableTarget(
