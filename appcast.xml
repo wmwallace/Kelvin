@@ -15,6 +15,140 @@
     <link>https://usekelvin.app</link>
     <description>Updates for Kelvin, the on-device photo editor for Mac.</description>
     <item>
+      <title>Kelvin 0.9.3 &#8212; Undo reaches your saved edits, and an unreadable edit is never thrown away</title>
+      <pubDate>Fri, 04 Dec 2026 21:09:09 -0800</pubDate>
+      <sparkle:version>416</sparkle:version>
+      <sparkle:shortVersionString>0.9.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/wmwallace/Kelvin/releases/tag/v0.9.3</link>
+      <description><![CDATA[
+        <style>
+          /* Kelvin update notes. Self-contained: no external fonts, images or scripts — Sparkle
+             renders this offline, mid-install, in a narrow pane. */
+          :root {
+            color-scheme: light dark;
+            --ink: #1c1a17;
+            --dim: #6b6660;
+            --faint: #928c84;
+            --bg: #faf8f5;
+            --rule: rgba(0,0,0,0.10);
+            --glow: #b4661a;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --ink: #e8e3dc;
+              --dim: #9a938a;
+              --faint: #6f6862;
+              --bg: #131211;
+              --rule: rgba(255,255,255,0.11);
+              --glow: #e9a44c;
+            }
+          }
+          body {
+            margin: 0;
+            padding: 18px 20px 26px;
+            background: var(--bg);
+            color: var(--ink);
+            font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+          }
+          /* The blackbody rail: amber through daylight to blue, which is what the app is named after
+             and the one piece of decoration here that means something. It separates sections the way
+             the temperature rail runs under the canvas in the app itself. */
+          .rail {
+            height: 2px;
+            border: 0;
+            margin: 20px 0 16px;
+            background: linear-gradient(90deg, #e9a44c 0%, #f2ead9 42%, #cfd8e6 68%, #7fa2cc 100%);
+            opacity: 0.85;
+          }
+          .lede {
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.45;
+            letter-spacing: -0.005em;
+          }
+          .version {
+            font: 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--faint);
+            margin: 0 0 9px;
+          }
+          /* Mono, tracked, uppercase — the same label treatment the app uses over its own panel
+             sections, so the notes read in the app's voice rather than a changelog's. */
+          h2 {
+            font: 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--glow);
+            margin: 22px 0 7px;
+          }
+          h2:first-of-type { margin-top: 0; }
+          p { margin: 0 0 9px; }
+          p.note { color: var(--dim); }
+          ul { margin: 0 0 9px; padding-left: 17px; }
+          li { margin-bottom: 4px; }
+          strong { font-weight: 600; }
+          .limit {
+            border-left: 2px solid var(--rule);
+            padding-left: 11px;
+            margin: 12px 0 0;
+            color: var(--dim);
+          }
+          .closing {
+            margin-top: 22px;
+            padding-top: 14px;
+            border-top: 1px solid var(--rule);
+            color: var(--faint);
+            font-size: 12px;
+          }
+        </style>
+        <p class="version">Kelvin 0.9.3</p>
+        <p class="lede">Undo reaches your saved edits, and an edit that can&rsquo;t be read is never
+        thrown away. Fixes only &mdash; nothing about how Kelvin edits a photo has changed.</p>
+        <hr class="rail">
+        <h2>Fixed</h2>
+        <ul>
+          <li><strong>Undo, Redo and Reset</strong> now change the saved edit, not just the screen.
+          Before, &ldquo;Export edited&rdquo; and the next launch could bring back something you had
+          undone. Reset is one step you can undo.</li>
+          <li><strong>Undoing a look</strong> takes the whole look off, and changes to a detected mask
+          are undo steps too.</li>
+          <li><strong>Quitting right after moving a slider</strong> keeps the move.</li>
+          <li><strong>A saved edit Kelvin can&rsquo;t read</strong> is set aside, not deleted, and your
+          keep/reject flags get the same protection.</li>
+          <li><strong>Photos on a drive that drops out</strong> no longer get a wrong identity or an
+          empty date, place and camera stored for them.</li>
+          <li><strong>VoiceOver</strong> can choose a look again.</li>
+          <li><strong>The shoot check</strong> only calls a frame alike when it is, and names
+          black-and-white frames.</li>
+          <li>Temperature reads the same everywhere, the mask overlay shows no colour cast that
+          isn&rsquo;t in the photo, and &ldquo;Empty the cache&rdquo; no longer freezes the window.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/wmwallace/Kelvin/releases/download/v0.9.3/Kelvin-0.9.3.dmg"
+        sparkle:edSignature="hOEz5dind/dgUKP2lYcBqqY0/JT7oYE5BPlHWBEDtkUHwSBD8gMQwfq5yfjgK84mfqkPc2gjK3PFiOnewDbEDw=="
+        length="5436676"
+        type="application/octet-stream"/>
+      <!-- Deltas from 0.9.2 and 0.9.1. Anything older takes the 5 MB image. -->
+      <sparkle:deltas>
+        <enclosure
+          url="https://github.com/wmwallace/Kelvin/releases/download/v0.9.3/Kelvin-0.9.3-from-404.delta"
+          sparkle:deltaFrom="404"
+          sparkle:edSignature="Oh0+XVw3lEiJ0PMcKUnWkL0iou+dD7Re4Z6pYcsZ0SbqL3BKCOte629PB4/toEYNY2GQWERG5jyGd8xCviw0Dg=="
+          length="611458"
+          type="application/octet-stream"/>
+        <enclosure
+          url="https://github.com/wmwallace/Kelvin/releases/download/v0.9.3/Kelvin-0.9.3-from-374.delta"
+          sparkle:deltaFrom="374"
+          sparkle:edSignature="6y1AVSBKYWZTJf6mjvE8nirVnipziUhfSZ4CNf+GS/QOgE+BU4nKPOQD30d62jxmTKD0OC2/59rYvQq4QyizBQ=="
+          length="1061006"
+          type="application/octet-stream"/>
+      </sparkle:deltas>
+    </item>
+    <item>
       <title>Kelvin 0.9.2 &#8212; skies and firelit faces come through, and a look carries your finishing touches</title>
       <pubDate>Thu, 24 Sep 2026 18:10:54 -0700</pubDate>
       <sparkle:version>404</sparkle:version>
