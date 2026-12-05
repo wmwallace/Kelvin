@@ -338,7 +338,10 @@ public enum SubjectInstances {
             seen[item.label] = ordinal
             return Instance(id: item.id, label: "\(item.label) \(ordinal)",
                             kind: item.kind, mask: item.mask, coverage: item.coverage,
-                            boundingBox: item.boundingBox)
+                            boundingBox: item.boundingBox,
+                            // A guess stays a guess when it is numbered: two "Car"s at 50% lost
+                            // their question marks the moment they became "Car 1" and "Car 2".
+                            nameConfidence: item.nameConfidence)
         }
     }
 

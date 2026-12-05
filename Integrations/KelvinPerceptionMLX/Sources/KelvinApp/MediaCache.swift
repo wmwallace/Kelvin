@@ -228,7 +228,11 @@ struct MediaCache: Sendable {
         // syscall storm, small enough to be invisible in memory.
         let chunkSize = 4 * 1024 * 1024
         while true {
-            guard let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
+            // A read error is not end-of-file: hashing the prefix of a file whose share dropped
+            // would cache the wrong identity for it until the original changed.
+            let chunk: Data?
+            do { chunk = try handle.read(upToCount: chunkSize) } catch { return nil }
+            guard let chunk, !chunk.isEmpty else { break }
             hasher.update(data: chunk)
         }
         let id = "sha256:" + hasher.finalize().compactMap { String(format: "%02x", $0) }.joined()
@@ -257,7 +261,11 @@ struct MediaCache: Sendable {
         }
         if !downloading, CloudFile.isEvicted(url) { return CaptureInfo() }
         let fresh = CaptureInfoReader.read(url: url)
-        if let entry, let data = try? JSONEncoder().encode(StoredCaptureInfo(fresh)) {
+        // A header that could not be read at all comes back blank, and a blank must not be stored:
+        // the frame would have no date, place or camera on every later launch. Pixel width is set
+        // whenever the properties were read, so a photograph with no EXIF still caches.
+        if fresh.pixelWidth != nil, let entry,
+           let data = try? JSONEncoder().encode(StoredCaptureInfo(fresh)) {
             try? data.write(to: entry, options: .atomic)
         }
         return fresh

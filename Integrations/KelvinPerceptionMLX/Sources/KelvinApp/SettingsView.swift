@@ -253,8 +253,10 @@ private struct PerceptionSettings: View {
                 // for no benefit anyone could describe. A button to empty it is enough, and exists
                 // because "reclaim the space" and "something looks wrong, clear it" are both real.
                 Button("Empty the cache") {
-                    MediaCache.shared.removeAll()
-                    cacheBytes = 0
+                    Task {
+                        await Offload.run(.io, qos: .utility) { MediaCache.shared.removeAll() }
+                        cacheBytes = 0
+                    }
                 }
                 .font(.caption)
 

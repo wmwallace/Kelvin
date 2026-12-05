@@ -1427,6 +1427,9 @@ final class AppState {
     /// the scans. Synchronous — see `DocumentOpenDelegate.applicationShouldTerminate` for why it
     /// must not live inside a Task. `awaitQuiescenceForQuit` is the wait that follows.
     func cancelForQuit() {
+        // The last slider move may still be waiting out its coalescing delay, and nothing after
+        // this point will land it. Save what is on screen before anything is torn down.
+        if !perPhotoStateIsCleared, let url = loadedURL { persistEdit(for: url) }
         tearDownReadAhead(halting: true)
         perceiveTask?.cancel(); perceiveTask = nil
         scanTask?.cancel()
@@ -3233,7 +3236,7 @@ final class AppState {
         updateActiveRecipe()
         resetHistory()
         statusMessage = "\(s.url.lastPathComponent) · picking up where you left off"
-        isProcessing = false
+        isProcessing = isExporting   // a batch export still running owns the flag; see `loadPhoto`
     }
 
     /// Close the current photo and go back to the empty state. The edit is saved first — closing
@@ -4083,7 +4086,9 @@ final class AppState {
             loadFailure = "Couldn't read this photo. \(error.localizedDescription)"
         }
         guard imageURL == url else { return }
-        isProcessing = false
+        // Not `false` outright: stepping through the strip during a batch export dropped the flag
+        // under the export, and the read-ahead loop stopped yielding to it.
+        isProcessing = isExporting
         // The photo is on screen and nobody is waiting: read its neighbors, so the next arrow
         // key meets a frame that is already read. Bounded and re-seeded per move — see
         // `seedNeighborhoodRead`.
@@ -4195,7 +4200,9 @@ final class AppState {
         maskAdjustments = [:]; maskFeather = [:]; maskInvert = [:]
         maskTightness = [:]      // omitted here while `resetMask` cleared it — a slip, not a policy
         if let carried = carriedLook { composeLook(carried.id) }
-        updateActiveRecipe()
+        // A discrete edit: one undo step, and on disk. A bare re-render left the saved edit
+        // holding the sliders Reset had just cleared, for batch export and the next launch to find.
+        onDiscreteEdit()
     }
 
     func selectCandidateIndex(_ index: Int) {
@@ -4744,13 +4751,28 @@ final class AppState {
     private func snapshot() -> EditSnapshot {
         EditSnapshot(edit: edit, userMasks: userMasks, maskEnabled: maskEnabled,
                      maskStrength: maskStrength, straighten: straighten, hsl: hsl,
-                     healSpots: healSpots)
+                     healSpots: healSpots, activeLookId: activeLookId, baseMasks: baseMasks,
+                     maskAdjustments: maskAdjustments, maskFeather: maskFeather,
+                     maskTightness: maskTightness, maskInvert: maskInvert)
     }
     private func applySnapshot(_ s: EditSnapshot) {
         edit = s.edit; userMasks = s.userMasks; maskEnabled = s.maskEnabled
         maskStrength = s.maskStrength; straighten = s.straighten; hsl = s.hsl
         healSpots = s.healSpots
+        activeLookId = s.activeLookId; baseMasks = s.baseMasks
+        maskAdjustments = s.maskAdjustments; maskFeather = s.maskFeather
+        maskTightness = s.maskTightness; maskInvert = s.maskInvert
         updateActiveRecipe()
+    }
+    /// Put the state an undo or redo just restored on disk, and keep the filmstrip's dot honest.
+    ///
+    /// Undo used to change only what was on screen. The saved edit still held the step the
+    /// photographer had taken back, and batch export and the next launch both read the saved
+    /// edit — so the canvas showed one photograph and "Export edited" wrote another.
+    private func persistRestoredState() {
+        guard !perPhotoStateIsCleared, let url = loadedURL else { return }
+        if isTouched { editedURLs.insert(url) } else { editedURLs.remove(url) }
+        persistEdit(for: url)
     }
     /// Reset the history to the current state — call when a fresh candidate/photo becomes the base.
     /// A new base also re-opens the question of which fixes are reachable, so anything a subject
@@ -4838,12 +4860,12 @@ final class AppState {
     func undo() {
         guard let prev = undoStack.popLast() else { return }
         redoStack.append(snapshot()); committed = prev
-        applySnapshot(prev); refreshUndoState()
+        applySnapshot(prev); refreshUndoState(); persistRestoredState()
     }
     func redo() {
         guard let next = redoStack.popLast() else { return }
         undoStack.append(snapshot()); committed = next
-        applySnapshot(next); refreshUndoState()
+        applySnapshot(next); refreshUndoState(); persistRestoredState()
     }
 
     /// Which brush mask is currently being painted (drag on the preview paints into it), and the
@@ -5995,7 +6017,9 @@ final class AppState {
         case .failure(let error):
             statusMessage = "Export failed — \(error.localizedDescription)"
         }
-        isProcessing = false
+        // Only if the photograph has not changed underneath: otherwise the flag now belongs to the
+        // next photo's load, which clears it itself.
+        if imageURL == renderedURL { isProcessing = false }
     }
 
     /// The single-photo render-and-write path — ONE of it, shared by Export and Share, because a
@@ -10047,6 +10071,15 @@ struct EditSnapshot: Equatable {
     var hsl: [String: HSLAdjustment]
     /// Heals ride in the undo history like every other edit — ⌘Z after a click removes that spot.
     var healSpots: [HealSpot]
+    /// The look and the automatic masks' own edits. Without them, undoing a look restored its
+    /// sliders and left its curve and conversion on — a state nobody chose, and then saved — and
+    /// a change to a detected mask recorded no undo step at all.
+    var activeLookId: String?
+    var baseMasks: [Mask]
+    var maskAdjustments: [String: [String: Double]]
+    var maskFeather: [String: Double]
+    var maskTightness: [String: Double]
+    var maskInvert: [String: Bool]
 }
 
 struct UserMaskVM: Identifiable, Equatable, Codable {

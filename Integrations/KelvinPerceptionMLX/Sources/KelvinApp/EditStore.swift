@@ -98,8 +98,26 @@ enum EditStore {
     }
 
     static func load(for photo: URL) -> SavedEdit? {
-        guard let data = try? Data(contentsOf: url(for: photo)) else { return nil }
-        return try? JSONDecoder().decode(SavedEdit.self, from: data)
+        let file = url(for: photo)
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        do {
+            return try JSONDecoder().decode(SavedEdit.self, from: data)
+        } catch {
+            // Unreadable is not the same as absent. Answering nil for both let the caller treat a
+            // frame as untouched and then remove or overwrite the file — someone's edit, gone
+            // because a newer build wrote it or a field changed. Set it aside instead: the work
+            // survives on disk, and the filmstrip stops claiming an edit that cannot be opened.
+            log.error("Edit for \(photo.lastPathComponent) would not decode, set aside: \(String(describing: error), privacy: .public)")
+            setAside(file)
+            return nil
+        }
+    }
+
+    /// Move a file that would not decode out of the way without destroying it.
+    static func setAside(_ file: URL) {
+        let stamp = Int(Date().timeIntervalSince1970)
+        try? FileManager.default.moveItem(at: file,
+                                          to: file.appendingPathExtension("unreadable-\(stamp)"))
     }
 
     static func remove(for photo: URL) {
@@ -135,9 +153,13 @@ enum FlagStore {
     private static var cache: [String: PhotoFlag] = load()
 
     private static func load() -> [String: PhotoFlag] {
-        guard let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode([String: PhotoFlag].self, from: data)
-        else { return [:] }
+        guard let data = try? Data(contentsOf: url) else { return [:] }
+        guard let decoded = try? JSONDecoder().decode([String: PhotoFlag].self, from: data) else {
+            // The next toggle persists the whole table; starting it empty over a file that would
+            // not decode would replace every decision with one. Keep the old file beside it.
+            EditStore.setAside(url)
+            return [:]
+        }
         return decoded
     }
 
